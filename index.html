@@ -1,397 +1,252 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
-
+<html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>CB News Monitor</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可轉債公司即時新聞</title>
 <style>
-
-*{
-    box-sizing:border-box;
-    margin:0;
-    padding:0;
-}
-
-body{
-    font-family:"Microsoft JhengHei",sans-serif;
-    background:#f4f6f9;
-    height:100vh;
-}
-
-.header{
-    background:#0d47a1;
-    color:white;
-    padding:15px 20px;
-    font-size:24px;
-    font-weight:bold;
-}
-
-.container{
-    display:flex;
-    height:calc(100vh - 60px);
-}
-
-.sidebar{
-    width:300px;
-    background:white;
-    border-right:1px solid #ddd;
-    overflow-y:auto;
-}
-
-.search-box{
-    padding:15px;
-}
-
-.search-box input{
-    width:100%;
-    padding:10px;
-    border:1px solid #ccc;
-    border-radius:5px;
-}
-
-.company-list{
-    list-style:none;
-}
-
-.company-item{
-    padding:12px 15px;
-    cursor:pointer;
-    border-bottom:1px solid #eee;
-}
-
-.company-item:hover{
-    background:#f1f5ff;
-}
-
-.company-item.active{
-    background:#dbe8ff;
-}
-
-.main{
-    flex:1;
-    padding:20px;
-    overflow-y:auto;
-}
-
-.company-title{
-    font-size:28px;
-    margin-bottom:20px;
-}
-
-.refresh-btn{
-    background:#1565c0;
-    color:white;
-    border:none;
-    padding:10px 18px;
-    border-radius:5px;
-    cursor:pointer;
-    margin-bottom:20px;
-}
-
-.refresh-btn:hover{
-    background:#0d47a1;
-}
-
-.news-card{
-    background:white;
-    padding:18px;
-    border-radius:10px;
-    margin-bottom:15px;
-    box-shadow:0 2px 8px rgba(0,0,0,.08);
-}
-
-.news-title{
-    font-size:18px;
-    font-weight:bold;
-    margin-bottom:10px;
-}
-
-.news-desc{
-    color:#555;
-    line-height:1.6;
-}
-
-.news-link{
-    display:inline-block;
-    margin-top:10px;
-    color:#1565c0;
-}
-
-.news-time{
-    margin-top:10px;
-    color:#999;
-    font-size:12px;
-}
-
-.loading{
-    text-align:center;
-    padding:50px;
-}
-
-@media(max-width:768px){
-
-    .container{
-        flex-direction:column;
-    }
-
-    .sidebar{
-        width:100%;
-        height:250px;
-    }
-}
-
+  :root{--bg:#f6f7f9;--card:#fff;--text:#1d2330;--sub:#667085;--line:#e3e6eb;--accent:#2457d6;--new:#e5484d}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#12151b;--card:#1b2029;--text:#e8ebf0;--sub:#9aa4b2;--line:#2a313d;--accent:#6c97ff;--new:#ff6b70}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:8px 0 4px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:12px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  input,select,textarea,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  button{cursor:pointer;background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+  button:disabled{opacity:.5;cursor:default}
+  details summary{cursor:pointer;color:var(--accent)}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .item a{color:var(--text);text-decoration:none;font-weight:600}
+  .item a:hover{color:var(--accent)}
+  .info{color:var(--sub);font-size:12.5px;margin-top:2px}
+  .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:4px;padding:0 6px;font-size:12px;margin-right:6px}
+  .new{color:var(--new);font-weight:700;font-size:12px;margin-right:6px}
+  .status{color:var(--sub);font-size:13px;margin:8px 0}
+  .err{color:var(--new)}
 </style>
-
 </head>
-
 <body>
+<div class="wrap">
+  <h1>可轉債公司即時新聞</h1>
+  <div class="meta">資料來源：Google News（依公司名稱＋股票代號搜尋）。僅供資訊參考，非投資建議。</div>
 
-<div class="header">
-📈 CB Convertible Bond News Monitor
-</div>
-
-<div class="container">
-
-    <div class="sidebar">
-
-        <div class="search-box">
-            <input
-                type="text"
-                id="searchInput"
-                placeholder="搜尋公司..."
-                onkeyup="filterCompany()">
-        </div>
-
-        <ul class="company-list" id="companyList"></ul>
-
+  <div class="panel">
+    <div class="row">
+      <button id="btnRefresh">立即更新</button>
+      <label>自動更新
+        <select id="selInterval">
+          <option value="0">關閉</option>
+          <option value="120">每 2 分鐘</option>
+          <option value="300" selected>每 5 分鐘</option>
+          <option value="600">每 10 分鐘</option>
+        </select>
+      </label>
+      <label>時間範圍
+        <select id="selWhen">
+          <option value="1h">1 小時</option>
+          <option value="1d" selected>1 天</option>
+          <option value="7d">7 天</option>
+          <option value="30d">30 天</option>
+        </select>
+      </label>
+      <input id="inpKeyword" placeholder="標題關鍵字（如：可轉債）" size="22">
+      <input id="inpFilter" placeholder="篩選公司" size="12">
     </div>
+    <details style="margin-top:10px">
+      <summary>編輯公司清單（<span id="cnt">0</span> 家）</summary>
+      <p class="info">每行一家，格式：<code>股票代號,公司名稱</code>。清單存在你瀏覽器的 localStorage。</p>
+      <textarea id="txtList" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="btnSave">儲存清單</button>
+        <button id="btnReset" class="ghost">還原預設</button>
+        <label class="ghost" style="cursor:pointer">匯入 CSV
+          <input id="fileCsv" type="file" accept=".csv,.txt" hidden>
+        </label>
+      </div>
+    </details>
+  </div>
 
-    <div class="main">
-
-        <div
-        id="companyTitle"
-        class="company-title">
-
-        請選擇公司
-
-        </div>
-
-        <button
-        class="refresh-btn"
-        onclick="loadNews()">
-
-        重新整理新聞
-
-        </button>
-
-        <div id="newsContainer"></div>
-
-    </div>
-
+  <div id="status" class="status"></div>
+  <div id="list"></div>
 </div>
-
 
 <script>
+// ===== 預設公司清單（範例，請改成你要追蹤的實際可轉債發行公司）=====
+const DEFAULT_COMPANIES = `2603,長榮
+3037,欣興
+2408,南亞科`;
 
-const companies = [
+const LS_LIST = "cb_news_companies";
+const LS_SEEN = "cb_news_seen";
+const MAX_CONCURRENCY = 4;
 
-    { code:"6274", name:"台燿" },
-    { code:"3324", name:"雙鴻" },
-    { code:"8996", name:"高力" },
-    { code:"5388", name:"中磊" },
-    { code:"3528", name:"安馳" },
-    { code:"3017", name:"奇鋐" },
-    { code:"2368", name:"金像電" },
-    { code:"3533", name:"嘉澤" },
-    { code:"6805", name:"富世達" },
-    { code:"6488", name:"環球晶" }
+const $ = id => document.getElementById(id);
+let companies = [];
+let articles = new Map();      // link -> article
+let seen = new Set();
+let timer = null;
+let loading = false;
 
-];
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 
-let selectedCompany = null;
+function parseList(text){
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const [code, ...rest] = l.split(/[,，\t]/);
+    const name = rest.join(",").trim();
+    return name ? {code: code.trim(), name} : {code: "", name: code.trim()};
+  }).filter(c => c.name && !/^(code|代號|股票代號)$/i.test(c.code));
+}
 
-const companyList =
-document.getElementById('companyList');
+function loadCompanies(){
+  const text = lsGet(LS_LIST) || DEFAULT_COMPANIES;
+  $("txtList").value = text;
+  companies = parseList(text);
+  $("cnt").textContent = companies.length;
+}
 
-companies.forEach(company=>{
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 
-    let li = document.createElement("li");
+// ===== 抓取：RSS 本身不支援 CORS，所以經由公開代理轉送 =====
+function gnewsUrl(c, when){
+  const q = `"${c.name}" ${c.code} when:${when}`.trim();
+  return "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant";
+}
 
-    li.className = "company-item";
+async function viaRss2Json(rssUrl){
+  const r = await fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssUrl));
+  if(!r.ok) throw new Error("rss2json HTTP " + r.status);
+  const j = await r.json();
+  if(j.status !== "ok") throw new Error("rss2json: " + (j.message || j.status));
+  return j.items.map(i => ({
+    title: i.title, link: i.link,
+    time: new Date(i.pubDate.replace(" ", "T") + "Z"),   // rss2json 回傳 UTC
+  }));
+}
 
-    li.innerHTML =
-    `${company.code} ${company.name}`;
+async function viaAllOrigins(rssUrl){
+  const r = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(rssUrl));
+  if(!r.ok) throw new Error("allorigins HTTP " + r.status);
+  const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
+  return [...xml.querySelectorAll("item")].map(it => ({
+    title: it.querySelector("title")?.textContent || "",
+    link: it.querySelector("link")?.textContent || "",
+    time: new Date(it.querySelector("pubDate")?.textContent || Date.now()),
+  }));
+}
 
-    li.onclick = () => {
-
-        document
-        .querySelectorAll(".company-item")
-        .forEach(x=>x.classList.remove("active"));
-
-        li.classList.add("active");
-
-        selectedCompany = company;
-
-        document.getElementById(
-            "companyTitle"
-        ).innerText =
-        `${company.code} ${company.name}`;
-
-        loadNews();
-
+async function fetchCompany(c, when){
+  const url = gnewsUrl(c, when);
+  let items;
+  try { items = await viaRss2Json(url); }
+  catch(e1){ items = await viaAllOrigins(url); }   // 備援
+  return items.filter(i => /^https?:\/\//.test(i.link)).map(i => {
+    // Google News 標題格式為「標題 - 來源」
+    const m = i.title.match(/^(.*) - ([^-]+)$/);
+    return {
+      code: c.code, company: c.name,
+      title: m ? m[1] : i.title, source: m ? m[2] : "",
+      link: i.link, time: i.time,
     };
-
-    companyList.appendChild(li);
-
-});
-
-
-function filterCompany(){
-
-    const keyword =
-    document.getElementById(
-        'searchInput'
-    ).value.toLowerCase();
-
-    document
-    .querySelectorAll('.company-item')
-    .forEach(item=>{
-
-        item.style.display =
-        item.innerText
-        .toLowerCase()
-        .includes(keyword)
-        ? ''
-        : 'none';
-
-    });
-
+  });
 }
 
+async function refresh(){
+  if(loading) return;
+  loading = true;
+  $("btnRefresh").disabled = true;
+  const when = $("selWhen").value;
+  const queue = companies.slice();
+  let done = 0, failed = [];
+  const firstRun = articles.size === 0;
+  setStatus(`更新中… 0 / ${queue.length}`);
 
-async function loadNews(){
-
-    if(!selectedCompany){
-
-        alert("請先選擇公司");
-        return;
-    }
-
-    const container =
-    document.getElementById(
-        "newsContainer"
-    );
-
-    container.innerHTML =
-    '<div class="loading">載入中...</div>';
-
-    try{
-
-        // 換成自己的 API Key
-        const apiKey =
-        'YOUR_NEWSAPI_KEY';
-
-        const url =
-        `https://newsapi.org/v2/everything?q=${selectedCompany.name}&language=zh&sortBy=publishedAt&apiKey=${apiKey}`;
-
-        const response =
-        await fetch(url);
-
-        const data =
-        await response.json();
-
-        let html='';
-
-        if(data.articles &&
-           data.articles.length > 0){
-
-            data.articles.forEach(news=>{
-
-                html += `
-
-                <div class="news-card">
-
-                    <div class="news-title">
-
-                        ${news.title}
-
-                    </div>
-
-                    <div class="news-desc">
-
-                        ${
-                            news.description || ''
-                        }
-
-                    </div>
-
-                    <a
-                    class="news-link"
-                    href="${news.url}"
-                    target="_blank">
-
-                    查看全文 →
-
-                    </a>
-
-                    <div class="news-time">
-
-                    ${
-                      new Date(
-                      news.publishedAt
-                      ).toLocaleString()
-                    }
-
-                    </div>
-
-                </div>
-
-                `;
-
-            });
-
-        }else{
-
-            html=
-            '<div class="news-card">查無新聞</div>';
-
+  async function worker(){
+    while(queue.length){
+      const c = queue.shift();
+      try{
+        for(const a of await fetchCompany(c, when)){
+          if(!articles.has(a.link)){
+            a.isNew = !firstRun && !seen.has(a.link);
+            articles.set(a.link, a);
+          }
         }
-
-        container.innerHTML = html;
-
+      }catch(e){ failed.push(c.name); }
+      done++;
+      setStatus(`更新中… ${done} / ${companies.length}`);
+      render();
     }
-    catch(err){
+  }
+  await Promise.all(Array.from({length: Math.min(MAX_CONCURRENCY, queue.length)}, worker));
 
-        container.innerHTML = `
-
-        <div class="news-card">
-
-        API錯誤：
-
-        ${err.message}
-
-        </div>
-
-        `;
-
-    }
-
+  articles.forEach(a => seen.add(a.link));
+  lsSet(LS_SEEN, JSON.stringify([...seen].slice(-3000)));
+  render();
+  const t = new Date().toLocaleTimeString("zh-TW");
+  setStatus(`上次更新 ${t}，共 ${articles.size} 則` +
+    (failed.length ? `　<span class="err">失敗：${esc(failed.join("、"))}</span>` : ""), true);
+  loading = false;
+  $("btnRefresh").disabled = false;
 }
 
-setInterval(()=>{
+function setStatus(html, raw){ $("status").innerHTML = raw ? html : esc(html); }
 
-    if(selectedCompany){
+function render(){
+  const kw = $("inpKeyword").value.trim();
+  const flt = $("inpFilter").value.trim();
+  const rows = [...articles.values()]
+    .filter(a => !kw || a.title.includes(kw))
+    .filter(a => !flt || a.company.includes(flt) || a.code.includes(flt))
+    .sort((a,b) => b.time - a.time)
+    .slice(0, 300);
+  $("list").innerHTML = rows.length ? rows.map(a => `
+    <div class="item">
+      ${a.isNew ? '<span class="new">NEW</span>' : ""}<span class="tag">${esc(a.company)}${a.code ? " " + esc(a.code) : ""}</span>
+      <a href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>
+      <div class="info">${esc(a.source)}　${isNaN(a.time) ? "" : a.time.toLocaleString("zh-TW", {hour12:false})}</div>
+    </div>`).join("") : '<div class="info">尚無符合條件的新聞。</div>';
+}
 
-        loadNews();
+function setupTimer(){
+  clearInterval(timer);
+  const s = +$("selInterval").value;
+  if(s > 0) timer = setInterval(refresh, s * 1000);
+}
 
-    }
+// ===== 事件 =====
+$("btnRefresh").onclick = () => { articles.clear(); refresh(); };
+$("selInterval").onchange = setupTimer;
+$("selWhen").onchange = () => { articles.clear(); refresh(); };
+$("inpKeyword").oninput = render;
+$("inpFilter").oninput = render;
+$("btnSave").onclick = () => {
+  lsSet(LS_LIST, $("txtList").value);
+  loadCompanies(); articles.clear(); refresh();
+};
+$("btnReset").onclick = () => {
+  try{ localStorage.removeItem(LS_LIST); }catch(e){}
+  loadCompanies(); articles.clear(); refresh();
+};
+$("fileCsv").onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  $("txtList").value = (await f.text()).replace(/^\uFEFF/, "");
+  e.target.value = "";
+};
 
-},300000);
-
+// ===== 啟動 =====
+try{ seen = new Set(JSON.parse(lsGet(LS_SEEN) || "[]")); }catch(e){}
+loadCompanies();
+setupTimer();
+refresh();
 </script>
-
 </body>
 </html>
