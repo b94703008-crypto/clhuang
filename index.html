@@ -2,16 +2,14 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-
-<title>產業鏈搜尋器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台股供應鏈搜尋器</title>
 
 <style>
-
 body{
     font-family:"Microsoft JhengHei",sans-serif;
-    margin:0;
     background:#f5f6fa;
+    margin:0;
 }
 
 .header{
@@ -39,6 +37,7 @@ input{
     width:100%;
     padding:12px;
     font-size:18px;
+    box-sizing:border-box;
 }
 
 button{
@@ -47,45 +46,50 @@ button{
     background:#0d47a1;
     color:white;
     border:none;
+    border-radius:6px;
     cursor:pointer;
 }
 
 .card{
     background:white;
-    margin-bottom:15px;
     padding:15px;
+    margin-bottom:15px;
     border-radius:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.08);
 }
 
 .company{
     font-size:22px;
-    font-weight:bold;
     color:#0d47a1;
+    font-weight:bold;
 }
 
 .tag{
     display:inline-block;
-    background:#e8f0ff;
-    padding:4px 8px;
+    margin-top:8px;
     margin-right:5px;
+    padding:4px 8px;
     border-radius:5px;
+    background:#e8f0ff;
 }
 
 .source{
-    color:#666;
     margin-top:10px;
+    color:#666;
 }
 
+.empty{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+}
 </style>
-
 </head>
 
 <body>
 
 <div class="header">
-
 台股產業鏈搜尋器
-
 </div>
 
 <div class="container">
@@ -93,52 +97,4 @@ button{
 <div class="search-box">
 
 <input
-id="keyword"
-placeholder="輸入關鍵字，例如：液冷、CPO、人形機器人、SiC、HBM">
-
-<button onclick="searchData()">
-
-搜尋
-
-</button>
-
-</div>
-
-<div id="result"></div>
-
-</div>
-
-<script>
-
-const database = [
-
-{
-keyword:["液冷","散熱","CDU"],
-company:"8996 高力",
-product:"CDU、冷板",
-position:"液冷散熱",
-source:"高力法說會、公開資訊觀測站"
-},
-
-{
-keyword:["液冷","散熱","水冷"],
-company:"3324 雙鴻",
-product:"冷板模組",
-position:"液冷散熱",
-source:"公司法說會"
-},
-
-{
-keyword:["液冷","散熱","GB200"],
-company:"3017 奇鋐",
-product:"液冷系統",
-position:"AI伺服器散熱",
-source:"公司法說會"
-},
-
-{
-keyword:["液冷","CDU"],
-company:"6274 台燿",
-product:"高速CCL",
-position:"AI伺服器PCB材料",
-source:"公司年
+id="
