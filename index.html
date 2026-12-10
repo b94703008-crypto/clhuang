@@ -2,14 +2,15 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>CB公司新聞監控</title>
+<title>產業鏈搜尋器</title>
 
 <style>
+
 body{
-    margin:0;
     font-family:"Microsoft JhengHei",sans-serif;
+    margin:0;
     background:#f5f6fa;
 }
 
@@ -22,184 +23,122 @@ body{
 }
 
 .container{
-    display:flex;
-    height:calc(100vh - 60px);
-}
-
-.sidebar{
-    width:320px;
-    background:white;
-    border-right:1px solid #ddd;
-    overflow:auto;
-}
-
-.search-box{
-    padding:12px;
-}
-
-.search-box input{
-    width:100%;
-    padding:10px;
-}
-
-.company{
-    padding:12px;
-    border-bottom:1px solid #eee;
-    cursor:pointer;
-}
-
-.company:hover{
-    background:#eef4ff;
-}
-
-.main{
-    flex:1;
+    max-width:1200px;
+    margin:auto;
     padding:20px;
 }
 
-textarea{
+.search-box{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:20px;
+}
+
+input{
     width:100%;
-    height:220px;
-    font-family:Consolas;
+    padding:12px;
+    font-size:18px;
 }
 
 button{
-    padding:8px 15px;
-    margin-right:5px;
+    margin-top:10px;
+    padding:10px 20px;
+    background:#0d47a1;
+    color:white;
+    border:none;
     cursor:pointer;
 }
 
 .card{
     background:white;
-    padding:20px;
+    margin-bottom:15px;
+    padding:15px;
     border-radius:10px;
 }
 
-.info{
+.company{
+    font-size:22px;
+    font-weight:bold;
+    color:#0d47a1;
+}
+
+.tag{
+    display:inline-block;
+    background:#e8f0ff;
+    padding:4px 8px;
+    margin-right:5px;
+    border-radius:5px;
+}
+
+.source{
     color:#666;
-    line-height:1.8;
+    margin-top:10px;
 }
 
-@media(max-width:768px){
-
-.container{
-    flex-direction:column;
-}
-
-.sidebar{
-    width:100%;
-    height:300px;
-}
-
-}
 </style>
+
 </head>
 
 <body>
 
 <div class="header">
-📈 可轉債公司新聞監控
+
+台股產業鏈搜尋器
+
 </div>
 
 <div class="container">
 
-<div class="sidebar">
-
 <div class="search-box">
 
 <input
-id="searchInput"
-placeholder="搜尋公司..."
-onkeyup="filterCompany()">
+id="keyword"
+placeholder="輸入關鍵字，例如：液冷、CPO、人形機器人、SiC、HBM">
 
-</div>
+<button onclick="searchData()">
 
-<div id="companyList"></div>
+搜尋
 
-</div>
-
-<div class="main">
-
-<div class="card">
-
-<h2>CB公司名單管理</h2>
-
-<p class="info">
-格式：
-<br>
-股票代號,公司名稱
-</p>
-
-<textarea id="txtList"></textarea>
-
-<br><br>
-
-<button onclick="saveList()">
-儲存名單
 </button>
 
-<button onclick="resetList()">
-恢復預設
-</button>
-
-<p class="info">
-
-點選左側公司後將直接開啟 Google News 搜尋結果。
-
-</p>
-
 </div>
 
-</div>
+<div id="result"></div>
 
 </div>
 
 <script>
 
-const DEFAULT_COMPANIES = [
+const database = [
 
-{code:"2303",name:"聯電"},
-{code:"2408",name:"南亞科"},
-{code:"3037",name:"欣興"},
-{code:"6274",name:"台燿"},
-{code:"3324",name:"雙鴻"},
-{code:"8996",name:"高力"},
-{code:"5388",name:"中磊"},
-{code:"3017",name:"奇鋐"},
-{code:"3533",name:"嘉澤"},
-{code:"6805",name:"富世達"},
-{code:"8299",name:"群聯"},
-{code:"2345",name:"智邦"},
-{code:"4979",name:"華星光"},
-{code:"3163",name:"波若威"},
-{code:"2454",name:"聯發科"}
+{
+keyword:["液冷","散熱","CDU"],
+company:"8996 高力",
+product:"CDU、冷板",
+position:"液冷散熱",
+source:"高力法說會、公開資訊觀測站"
+},
 
-];
+{
+keyword:["液冷","散熱","水冷"],
+company:"3324 雙鴻",
+product:"冷板模組",
+position:"液冷散熱",
+source:"公司法說會"
+},
 
-let companies=[];
+{
+keyword:["液冷","散熱","GB200"],
+company:"3017 奇鋐",
+product:"液冷系統",
+position:"AI伺服器散熱",
+source:"公司法說會"
+},
 
-function loadCompanies(){
-
-const saved=
-localStorage.getItem(
-"cbCompanies"
-);
-
-if(saved){
-
-companies=JSON.parse(saved);
-
-}else{
-
-companies=[...DEFAULT_COMPANIES];
-
-}
-
-renderCompanies();
-
-document.getElementById(
-"txtList"
-).value=
-companies
-.map(
-c=>`${c.
+{
+keyword:["液冷","CDU"],
+company:"6274 台燿",
+product:"高速CCL",
+position:"AI伺服器PCB材料",
+source:"公司年
