@@ -61,11 +61,11 @@
     </div>
     <details style="margin-top:10px">
       <summary>編輯公司清單（<span id="cnt">0</span> 家）</summary>
-      <p class="info">每行一家，格式：<code>股票代號,公司名稱</code>。清單存在你瀏覽器的 localStorage。</p>
+      <p class="info">預設自動抓取。若要手動覆寫，每行一家：<code>股票代號,公司名稱</code>，儲存後以此為準。</p>
       <textarea id="txtList" spellcheck="false"></textarea>
       <div class="row" style="margin-top:8px">
         <button id="btnSave">儲存清單</button>
-        <button id="btnReset" class="ghost">還原預設</button>
+        <button id="btnReset" class="ghost">改回自動清單（重新抓取）</button>
         <label class="ghost" style="cursor:pointer">匯入 CSV
           <input id="fileCsv" type="file" accept=".csv,.txt" hidden>
         </label>
@@ -78,12 +78,14 @@
 </div>
 
 <script>
-// ===== 預設公司清單（範例，請改成你要追蹤的實際可轉債發行公司）=====
-const DEFAULT_COMPANIES = `2603,長榮
-3037,欣興
-2408,南亞科`;
+// ===== 公司清單：預設自動從櫃買中心抓取「有可轉債的發行公司」=====
+const TPEX_CONV = "https://www.tpex.org.tw/www/zh-tw/bond/convSearch";
+const TPEX_DELIST = "https://www.tpex.org.tw/www/zh-tw/bond/convDelist";
+const CORS_PROXY = "https://corsproxy.io/?url=";   // 直連被 CORS 擋時的備援（支援 POST）
+const LIST_TTL = 24 * 3600 * 1000;                  // 清單快取 1 天
 
-const LS_LIST = "cb_news_companies";
+const LS_LIST = "cb_news_companies";   // 使用者手動覆寫的清單
+const LS_AUTO = "cb_news_auto_list";   // 自動抓取的快取
 const LS_SEEN = "cb_news_seen";
 const MAX_CONCURRENCY = 4;
 
@@ -105,11 +107,83 @@ function parseList(text){
   }).filter(c => c.name && !/^(code|代號|股票代號)$/i.test(c.code));
 }
 
-function loadCompanies(){
-  const text = lsGet(LS_LIST) || DEFAULT_COMPANIES;
-  $("txtList").value = text;
-  companies = parseList(text);
-  $("cnt").textContent = companies.length;
+// ----- 自動取得有發行可轉債的公司 -----
+async function postTpex(url){
+  const body = new URLSearchParams({response: "json"});
+  const opt = {method: "POST", body, headers: {"Content-Type": "application/x-www-form-urlencoded"}};
+  try{
+    const r = await fetch(url, opt);
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  }catch(e){
+    const r = await fetch(CORS_PROXY + encodeURIComponent(url), opt);   // 備援
+    if(!r.ok) throw new Error("proxy HTTP " + r.status);
+    return await r.json();
+  }
+}
+
+// 以欄位名稱關鍵字找出欄位位置（回傳格式若有變動，只需調整這裡的關鍵字）
+function pickRows(json){
+  const t = (json.tables && json.tables[0]) || json;
+  const fields = t.fields || t.fieldNames || [];
+  const data = t.data || t.aaData || [];
+  const idx = kws => fields.findIndex(f => kws.some(k => String(f).includes(k)));
+  return {fields, data, idx};
+}
+
+async function fetchIssuers(){
+  const [conv, del] = await Promise.all([postTpex(TPEX_CONV), postTpex(TPEX_DELIST).catch(() => null)]);
+  const c = pickRows(conv);
+  const iCode = c.idx(["債券代號", "代號"]);
+  const iIssuer = c.idx(["發行人", "公司名稱", "發行公司"]);
+  const iBond = c.idx(["債券名稱", "簡稱", "名稱"]);
+  if(iCode < 0 || (iIssuer < 0 && iBond < 0)){
+    console.warn("無法辨識欄位，實際欄位：", c.fields);
+    throw new Error("無法辨識櫃買中心回傳欄位（請看 Console）");
+  }
+  const delisted = new Set();
+  if(del){
+    const d = pickRows(del);
+    const j = d.idx(["債券代號", "代號"]);
+    if(j >= 0) d.data.forEach(r => delisted.add(String(r[j]).trim()));
+  }
+  const map = new Map();   // 股票代號 -> 公司名稱
+  for(const r of c.data){
+    const bondCode = String(r[iCode]).trim();
+    if(delisted.has(bondCode)) continue;
+    const stock = bondCode.slice(0, 4);                       // 可轉債代號前 4 碼 = 發行公司股票代號
+    let name = iIssuer >= 0 ? String(r[iIssuer]).trim() : "";
+    if(!name && iBond >= 0) name = String(r[iBond]).replace(/[一二三四五六七八九十]+(\(.*\))?$/, "").trim();   // 退而求其次：由債券簡稱去掉期別
+    if(/^\d{4}$/.test(stock) && name && !map.has(stock)) map.set(stock, name);
+  }
+  if(!map.size) throw new Error("抓到的清單是空的");
+  return [...map].map(([code, name]) => ({code, name}));
+}
+
+async function loadCompanies(force){
+  const manual = lsGet(LS_LIST);
+  if(manual){                                   // 使用者手動清單優先
+    $("txtList").value = manual;
+    companies = parseList(manual);
+    $("cnt").textContent = companies.length + "（手動）";
+    return;
+  }
+  let cache = null;
+  try{ cache = JSON.parse(lsGet(LS_AUTO) || "null"); }catch(e){}
+  if(!force && cache && Date.now() - cache.ts < LIST_TTL){
+    companies = cache.list;
+  }else{
+    setStatus("正在從櫃買中心取得可轉債發行公司清單…");
+    try{
+      companies = await fetchIssuers();
+      lsSet(LS_AUTO, JSON.stringify({ts: Date.now(), list: companies}));
+    }catch(e){
+      companies = cache ? cache.list : [];
+      setStatus(`自動取得清單失敗：${e.message}。請改用「編輯公司清單」手動匯入。`);
+    }
+  }
+  $("txtList").value = companies.map(c => c.code + "," + c.name).join("\n");
+  $("cnt").textContent = companies.length + "（自動）";
 }
 
 function esc(s){
@@ -228,25 +302,24 @@ $("selInterval").onchange = setupTimer;
 $("selWhen").onchange = () => { articles.clear(); refresh(); };
 $("inpKeyword").oninput = render;
 $("inpFilter").oninput = render;
-$("btnSave").onclick = () => {
+$("btnSave").onclick = async () => {
   lsSet(LS_LIST, $("txtList").value);
-  loadCompanies(); articles.clear(); refresh();
+  await loadCompanies(); articles.clear(); refresh();
 };
-$("btnReset").onclick = () => {
+$("btnReset").onclick = async () => {
   try{ localStorage.removeItem(LS_LIST); }catch(e){}
-  loadCompanies(); articles.clear(); refresh();
+  await loadCompanies(true); articles.clear(); refresh();
 };
 $("fileCsv").onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
-  $("txtList").value = (await f.text()).replace(/^\uFEFF/, "");
+  $("txtList").value = (await f.text()).replace(/^﻿/, "");
   e.target.value = "";
 };
 
 // ===== 啟動 =====
 try{ seen = new Set(JSON.parse(lsGet(LS_SEEN) || "[]")); }catch(e){}
-loadCompanies();
 setupTimer();
-refresh();
+loadCompanies().then(refresh);
 </script>
 </body>
 </html>
