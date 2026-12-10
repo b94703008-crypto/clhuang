@@ -2,16 +2,15 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>CB公司新聞監控</title>
 
 <style>
-
 body{
-    font-family: Arial, sans-serif;
-    background:#f5f6fa;
     margin:0;
+    font-family:"Microsoft JhengHei",sans-serif;
+    background:#f5f6fa;
 }
 
 .header{
@@ -28,25 +27,25 @@ body{
 }
 
 .sidebar{
-    width:300px;
+    width:320px;
     background:white;
     border-right:1px solid #ddd;
     overflow:auto;
 }
 
-.search{
-    padding:15px;
+.search-box{
+    padding:12px;
 }
 
-.search input{
+.search-box input{
     width:100%;
     padding:10px;
 }
 
 .company{
     padding:12px;
-    cursor:pointer;
     border-bottom:1px solid #eee;
+    cursor:pointer;
 }
 
 .company:hover{
@@ -55,12 +54,30 @@ body{
 
 .main{
     flex:1;
+    padding:20px;
 }
 
-iframe{
+textarea{
     width:100%;
-    height:100%;
-    border:none;
+    height:220px;
+    font-family:Consolas;
+}
+
+button{
+    padding:8px 15px;
+    margin-right:5px;
+    cursor:pointer;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+}
+
+.info{
+    color:#666;
+    line-height:1.8;
 }
 
 @media(max-width:768px){
@@ -71,32 +88,28 @@ iframe{
 
 .sidebar{
     width:100%;
-    height:250px;
+    height:300px;
 }
 
 }
-
 </style>
-
 </head>
 
 <body>
 
 <div class="header">
-
-可轉債公司新聞監控
-
+📈 可轉債公司新聞監控
 </div>
 
 <div class="container">
 
 <div class="sidebar">
 
-<div class="search">
+<div class="search-box">
 
 <input
-id="keyword"
-placeholder="搜尋公司"
+id="searchInput"
+placeholder="搜尋公司..."
 onkeyup="filterCompany()">
 
 </div>
@@ -107,10 +120,35 @@ onkeyup="filterCompany()">
 
 <div class="main">
 
-<iframe
-id="newsFrame"
-src="https://news.google.com/home?hl=zh-TW&gl=TW&ceid=TW:zh-Hant">
-</iframe>
+<div class="card">
+
+<h2>CB公司名單管理</h2>
+
+<p class="info">
+格式：
+<br>
+股票代號,公司名稱
+</p>
+
+<textarea id="txtList"></textarea>
+
+<br><br>
+
+<button onclick="saveList()">
+儲存名單
+</button>
+
+<button onclick="resetList()">
+恢復預設
+</button>
+
+<p class="info">
+
+點選左側公司後將直接開啟 Google News 搜尋結果。
+
+</p>
+
+</div>
 
 </div>
 
@@ -118,82 +156,50 @@ src="https://news.google.com/home?hl=zh-TW&gl=TW&ceid=TW:zh-Hant">
 
 <script>
 
-const companies = [
+const DEFAULT_COMPANIES = [
 
 {code:"2303",name:"聯電"},
 {code:"2408",name:"南亞科"},
 {code:"3037",name:"欣興"},
-{code:"2379",name:"瑞昱"},
-{code:"8299",name:"群聯"},
-{code:"2345",name:"智邦"},
-{code:"3017",name:"奇鋐"},
+{code:"6274",name:"台燿"},
 {code:"3324",name:"雙鴻"},
 {code:"8996",name:"高力"},
-{code:"6274",name:"台燿"},
 {code:"5388",name:"中磊"},
+{code:"3017",name:"奇鋐"},
 {code:"3533",name:"嘉澤"},
 {code:"6805",name:"富世達"},
+{code:"8299",name:"群聯"},
+{code:"2345",name:"智邦"},
 {code:"4979",name:"華星光"},
 {code:"3163",name:"波若威"},
-{code:"2454",name:"聯發科"},
-{code:"2330",name:"台積電"}
+{code:"2454",name:"聯發科"}
 
 ];
 
-const companyList =
-document.getElementById('companyList');
+let companies=[];
 
-companies.forEach(c=>{
+function loadCompanies(){
 
-const div =
-document.createElement('div');
-
-div.className='company';
-
-div.innerHTML=
-`${c.code} ${c.name}`;
-
-div.onclick=()=>{
-
-const q =
-encodeURIComponent(
-`${c.name} ${c.code}`
+const saved=
+localStorage.getItem(
+"cbCompanies"
 );
 
-window.open(
-`https://news.google.com/search?q=${q}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`,
-'_blank'
-);
+if(saved){
 
-};
+companies=JSON.parse(saved);
 
-companyList.appendChild(div);
+}else{
 
-});
-
-function filterCompany(){
-
-const keyword =
-document.getElementById(
-'keyword'
-).value.toLowerCase();
-
-document
-.querySelectorAll('.company')
-.forEach(r=>{
-
-r.style.display=
-r.innerText
-.toLowerCase()
-.includes(keyword)
-? ''
-: 'none';
-
-});
+companies=[...DEFAULT_COMPANIES];
 
 }
 
-</script>
+renderCompanies();
 
-</body>
-</html>
+document.getElementById(
+"txtList"
+).value=
+companies
+.map(
+c=>`${c.
